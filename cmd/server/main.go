@@ -1,0 +1,83 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/KirillSerge/meeting-assistant/internal/handlers"
+	"github.com/KirillSerge/meeting-assistant/internal/repository"
+	"github.com/joho/godotenv"
+)
+
+func main() {
+	if err := godotenv.Load(); err != nil {
+		log.Println("Using environment variables")
+	}
+
+	db, err := repository.NewPostgres()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	log.Println("PostgreSQL connected successfully")
+
+	mux := http.NewServeMux()
+
+	auth := handlers.NewAuthHandler(db)
+
+	mux.HandleFunc("POST /api/auth/login", auth.Login)
+	mux.HandleFunc("GET /api/auth/me", auth.Me)
+	mux.HandleFunc("POST /api/auth/logout", auth.Logout)
+
+	mux.HandleFunc(
+		"GET /api/users",
+		auth.RequireRole("admin", auth.GetUsers),
+	)
+
+	mux.HandleFunc(
+		"POST /api/users",
+		auth.RequireRole("admin", auth.CreateUser),
+	)
+
+	mux.HandleFunc("GET /api/health",
+		func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set(
+				"Content-Type", "application/json",
+			)
+
+			ctx, cancel := context.WithTimeout(
+				r.Context(), 3*time.Second,
+			)
+			defer cancel()
+
+			if err := db.Ping(ctx); err != nil {
+				w.WriteHeader(http.StatusServiceUnavailable)
+
+				json.NewEncoder(w).Encode(map[string]string{
+					"service":  "Meeting Assistant",
+					"status":   "error",
+					"database": "unavailable",
+				})
+				return
+			}
+
+			json.NewEncoder(w).Encode(map[string]string{
+				"service":  "Meeting Assistant",
+				"status":   "ok",
+				"database": "connected",
+			})
+		})
+
+	server := &http.Server{
+		Addr:              "127.0.0.1:8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	log.Println("Meeting Assistant started on port 8080")
+	log.Fatal(server.ListenAndServe())
+}
