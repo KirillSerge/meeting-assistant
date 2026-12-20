@@ -1,0 +1,598 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Assistant</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f5f9;
+    color: #23354d;
+}
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(140deg, #142c4d, #315c87);
+}
+
+.login-card {
+    width: 410px;
+    background: white;
+    padding: 36px;
+    border-radius: 16px;
+    box-shadow: 0 15px 50px #10263e45;
+}
+
+.logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background: #264d78;
+    color: white;
+    font-size: 19px;
+    font-weight: bold;
+    border-radius: 12px;
+}
+
+h1 {
+    font-size: 26px;
+    margin-bottom: 8px;
+}
+
+h2 {
+    font-size: 21px;
+    margin-top: 0;
+}
+
+.muted {
+    color: #78889a;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    margin: 16px 0 7px;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    font: inherit;
+    border: 1px solid #d5deea;
+    border-radius: 7px;
+    background: #fff;
+    color: #23354d;
+}
+
+input:focus, textarea:focus, select:focus {
+    outline: 2px solid #90b4dc;
+}
+
+textarea {
+    min-height: 180px;
+    resize: vertical;
+}
+
+button {
+    border: none;
+    padding: 12px 20px;
+    background: #264d78;
+    color: white;
+    border-radius: 7px;
+    cursor: pointer;
+    font: inherit;
+}
+
+button:hover {
+    background: #193958;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.full-button {
+    width: 100%;
+    margin-top: 22px;
+}
+
+.layout {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 235px 1fr;
+}
+
+.sidebar {
+    background: #193654;
+    color: white;
+    padding: 25px 20px;
+}
+
+.sidebar h2 {
+    font-size: 18px;
+    margin-top: 15px;
+}
+
+.sidebar p {
+    color: #b7c8db;
+    font-size: 13px;
+}
+
+.nav {
+    margin-top: 35px;
+    background: #ffffff18;
+    padding: 14px;
+    border-radius: 8px;
+}
+
+header {
+    background: white;
+    border-bottom: 1px solid #e0e6ef;
+    padding: 18px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+main {
+    padding: 30px;
+    max-width: 1200px;
+}
+
+.card {
+    padding: 25px;
+    background: white;
+    border: 1px solid #e0e6ef;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.status {
+    margin-top: 16px;
+    color: #287b52;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.status.error {
+    color: #b52e39;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #e0e6ef;
+}
+
+th {
+    background: #f4f6fa;
+}
+
+@media (max-width: 700px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        padding: 15px;
+    }
+
+    .nav {
+        margin-top: 12px;
+    }
+
+    main {
+        padding: 15px;
+    }
+
+    header {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="login-page" id="loginPage">
+    <div class="login-card">
+        <div class="logo">MA</div>
+        <h1>Meeting Assistant</h1>
+        <p class="muted">ООО «ПэкРесурс»</p>
+
+        <form id="loginForm">
+            <label for="email">Электронная почта</label>
+            <input id="email" type="email"
+                   placeholder="name@example.com"
+                   autocomplete="username" required>
+
+            <label for="password">Пароль</label>
+            <input id="password" type="password"
+                   autocomplete="current-password" required>
+
+            <button class="full-button" type="submit">
+                Войти в систему
+            </button>
+        </form>
+
+        <div id="loginStatus" class="status"
+             role="status"></div>
+    </div>
+</section>
+
+<div class="layout" id="app" hidden>
+
+    <aside class="sidebar">
+        <div class="logo">MA</div>
+        <h2>Meeting Assistant</h2>
+        <p>ООО «ПэкРесурс»</p>
+        <div class="nav" id="navTitle">
+            Рабочая область
+        </div>
+    </aside>
+
+    <div>
+        <header>
+            <div>
+                <strong id="userName"></strong>
+                <div class="muted" id="userRole"></div>
+            </div>
+
+            <button id="logoutButton">Выйти</button>
+        </header>
+
+        <main>
+            <section id="adminPanel" hidden>
+
+                <h1>Управление пользователями</h1>
+
+                <div class="card">
+                    <h2>Новый пользователь</h2>
+
+                    <form id="userForm">
+                        <label for="fullName">ФИО</label>
+                        <input id="fullName"
+                               maxlength="150" required>
+
+                        <label for="newEmail">Email</label>
+                        <input id="newEmail"
+                               type="email" required>
+
+                        <label for="newPassword">
+                            Пароль
+                        </label>
+                        <input id="newPassword"
+                               type="password"
+                               minlength="15"
+                               maxlength="72"
+                               autocomplete="new-password"
+                               required>
+
+                        <label for="department">
+                            ID подразделения
+                        </label>
+                        <input id="department"
+                               type="number"
+                               min="1" value="1"
+                               required>
+
+                        <label for="role">Роль</label>
+
+                        <select id="role">
+                            <option value="employee">
+                                Сотрудник
+                            </option>
+                            <option value="manager">
+                                Руководитель
+                            </option>
+                        </select>
+
+                        <button class="full-button"
+                                type="submit">
+                            Создать пользователя
+                        </button>
+                    </form>
+
+                    <div class="status"
+                         id="userStatus"
+                         role="status"></div>
+                </div>
+
+                <div class="card">
+                    <h2>Пользователи системы</h2>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>ФИО</th>
+                                <th>Email</th>
+                                <th>Роль</th>
+                                <th>Отдел</th>
+                            </tr>
+                            </thead>
+                            <tbody id="usersTable">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="managerPanel" hidden>
+                <h1>Управление совещаниями</h1>
+
+                <div class="card">
+                    <h2>Новое совещание</h2>
+
+                    <form id="meetingForm">
+                        <label for="meetingTitle">
+                            Название совещания
+                        </label>
+                        <input id="meetingTitle"
+                               maxlength="255" required>
+
+                        <label for="meetingDate">
+                            Дата и время
+                        </label>
+                        <input id="meetingDate"
+                               type="datetime-local"
+                               required>
+
+                        <label for="sourceText">
+                            Текст совещания
+                        </label>
+                        <textarea id="sourceText"
+                                  maxlength="60000"
+                                  placeholder="Введите текст обсуждения..."
+                                  required></textarea>
+
+                        <button class="full-button"
+                                type="submit">
+                            Создать совещание
+                        </button>
+                    </form>
+
+                    <div id="meetingStatus"
+                         class="status"
+                         role="status"></div>
+                </div>
+            </section>
+
+            <section id="employeePanel" hidden>
+                <h1>Рабочая область сотрудника</h1>
+
+                <div class="card">
+                    <p class="muted">
+                        Разделы протоколов и поручений
+                        находятся в разработке.
+                    </p>
+                </div>
+            </section>
+
+            <div id="appStatus"
+                 class="status"
+                 role="status"></div>
+        </main>
+    </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const roles = {
+    admin: "Администратор",
+    manager: "Руководитель",
+    employee: "Сотрудник"
+};
+
+function showStatus(id, message, error = false) {
+    $(id).textContent = message;
+    $(id).classList.toggle("error", error);
+}
+
+async function api(url, method = "GET", data = null) {
+    const options = {
+        method,
+        credentials: "same-origin"
+    };
+
+    if (data !== null) {
+        options.headers = {
+            "Content-Type": "application/json"
+        };
+
+        options.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(url, options);
+
+    const result = await response.json().catch(
+        () => ({message: "Сервер недоступен или метод не реализован"})
+    );
+
+    if (!response.ok) {
+        throw new Error(result.message || "Ошибка сервера");
+    }
+
+    return result;
+}
+
+function showLogin() {
+    $("app").hidden = true;
+    $("loginPage").hidden = false;
+}
+
+async function openApp(user) {
+    $("loginPage").hidden = true;
+    $("app").hidden = false;
+
+    $("userName").textContent = user.full_name;
+    $("userRole").textContent = roles[user.role] || user.role;
+
+    $("adminPanel").hidden = user.role !== "admin";
+    $("managerPanel").hidden = user.role !== "manager";
+    $("employeePanel").hidden = user.role !== "employee";
+
+    $("navTitle").textContent = {
+        admin: "Пользователи",
+        manager: "Совещания",
+        employee: "Мои поручения"
+    }[user.role] || "Рабочая область";
+
+    if (user.role === "admin") {
+        await loadUsers();
+    }
+}
+
+$("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    try {
+        const user = await api("/api/auth/login", "POST", {
+            email: $("email").value,
+            password: $("password").value
+        });
+
+        $("loginForm").reset();
+        showStatus("loginStatus", "");
+
+        await openApp(user);
+
+    } catch (error) {
+        showStatus("loginStatus", error.message, true);
+    }
+});
+
+$("logoutButton").addEventListener("click", async () => {
+    try {
+        await api("/api/auth/logout", "POST");
+        showLogin();
+    } catch (error) {
+        showStatus("appStatus", error.message, true);
+    }
+});
+
+async function loadUsers() {
+    try {
+        const users = await api("/api/users");
+        const table = $("usersTable");
+
+        table.replaceChildren();
+
+        users.forEach(user => {
+            const row = table.insertRow();
+
+            [
+                user.id,
+                user.full_name,
+                user.email,
+                roles[user.role] || user.role,
+                user.department_id
+            ].forEach(value => {
+                const cell = row.insertCell();
+                cell.textContent = value;
+            });
+        });
+
+    } catch (error) {
+        showStatus("appStatus", error.message, true);
+    }
+}
+
+$("userForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = event.currentTarget.querySelector("button");
+    button.disabled = true;
+
+    try {
+        await api("/api/users", "POST", {
+            full_name: $("fullName").value,
+            email: $("newEmail").value,
+            password: $("newPassword").value,
+            department_id: Number($("department").value),
+            role: $("role").value
+        });
+
+        $("userForm").reset();
+
+        showStatus("userStatus", "Пользователь успешно создан");
+
+        await loadUsers();
+
+    } catch (error) {
+        showStatus("userStatus", error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$("meetingForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = event.currentTarget.querySelector("button");
+    button.disabled = true;
+
+    try {
+        const meeting = await api("/api/meetings", "POST", {
+            title: $("meetingTitle").value,
+            meeting_date: new Date(
+                $("meetingDate").value
+            ).toISOString(),
+            source_text: $("sourceText").value
+        });
+
+        showStatus(
+            "meetingStatus",
+            "Совещание успешно создано. ID: " + meeting.id
+        );
+
+        $("meetingForm").reset();
+
+    } catch (error) {
+        showStatus("meetingStatus", error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+api("/api/auth/me")
+    .then(openApp)
+    .catch(showLogin);
+</script>
+
+</body>
+</html>

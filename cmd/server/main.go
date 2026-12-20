@@ -27,11 +27,23 @@ func main() {
 
 	mux := http.NewServeMux()
 
+	mux.HandleFunc("GET /{$}", func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		http.ServeFile(w, r, "web/index.html")
+	})
+
 	auth := handlers.NewAuthHandler(db)
 
 	mux.HandleFunc("POST /api/auth/login", auth.Login)
 	mux.HandleFunc("GET /api/auth/me", auth.Me)
 	mux.HandleFunc("POST /api/auth/logout", auth.Logout)
+
+	mux.HandleFunc(
+		"POST /api/meetings",
+		auth.RequireRole("manager", auth.CreateMeeting),
+	)
 
 	mux.HandleFunc(
 		"GET /api/users",
