@@ -38,11 +38,22 @@ func main() {
 
 	mux.HandleFunc("POST /api/auth/login", auth.Login)
 	mux.HandleFunc("GET /api/auth/me", auth.Me)
+
 	mux.HandleFunc("POST /api/auth/logout", auth.Logout)
 
 	mux.HandleFunc(
 		"POST /api/meetings",
 		auth.RequireRole("manager", auth.CreateMeeting),
+	)
+
+	mux.HandleFunc(
+		"GET /api/meetings",
+		auth.RequireRole("manager", auth.GetMeetings),
+	)
+
+	mux.HandleFunc(
+		"POST /api/meetings/{id}/analyze",
+		auth.RequireRole("manager", auth.AnalyzeMeeting),
 	)
 
 	mux.HandleFunc(

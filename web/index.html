@@ -352,6 +352,12 @@ th {
             </section>
 
             <section id="managerPanel" hidden>
+                <div class="card">
+    <h2>Результат интеллектуального анализа</h2>
+
+    <div id="analysisResult"
+         class="status"></div>
+</div>
                 <h1>Управление совещаниями</h1>
 
                 <div class="card">
@@ -392,6 +398,9 @@ th {
                 <div class="card">
     <h2>Мои совещания</h2>
 
+    <div class="card">
+    <h2>Мои совещания</h2>
+
     <div class="table-wrap">
         <table>
             <thead>
@@ -400,6 +409,7 @@ th {
                     <th>Название</th>
                     <th>Дата</th>
                     <th>Статус</th>
+                    <th>Действие</th>
                 </tr>
             </thead>
             <tbody id="meetingsTable"></tbody>
@@ -407,6 +417,17 @@ th {
     </div>
 
     <div id="meetingsStatus" class="status"></div>
+</div>
+
+<div class="card">
+    <h2>Результат интеллектуального анализа</h2>
+    <div id="analysisResult" class="status"></div>
+</div>
+
+    <div id="meetingsStatus" class="status"></div>
+
+    <th>Действие</th>
+
 </div>
             </section>
 
@@ -477,6 +498,7 @@ function showLogin() {
 }
 
 async function openApp(user) {
+    showStatus("analysisResult", "");
     $("loginPage").hidden = true;
     $("app").hidden = false;
 
@@ -651,10 +673,82 @@ async function loadMeetings() {
             ].forEach(value => {
                 row.insertCell().textContent = value;
             });
+            const actionCell = row.insertCell();
+
+        if (meeting.status === "draft") {
+              const button = document.createElement("button");
+
+            button.textContent = "Анализировать";
+
+              button.onclick = () => analyzeMeeting(
+            meeting.id, button
+              );
+
+    actionCell.appendChild(button);
+} else {
+    actionCell.textContent = "Обработано";
+}
         });
 
     } catch (error) {
         showStatus("meetingsStatus", error.message, true);
+    }
+}
+
+async function analyzeMeeting(id, button) {
+    button.disabled = true;
+    button.textContent = "Обработка...";
+
+    $("logoutButton").disabled = true;
+
+    showStatus(
+        "analysisResult",
+        "ИИ анализирует материалы совещания..."
+    );
+
+    try {
+        const response = await api(
+            `/api/meetings/${id}/analyze`,
+            "POST"
+        );
+
+        const result = response.analysis;
+
+        const text = [
+            "КРАТКОЕ СОДЕРЖАНИЕ",
+            result.summary,
+            "",
+            "ПРИНЯТЫЕ РЕШЕНИЯ",
+            ...result.decisions.map(
+                (decision, index) =>
+                    `${index + 1}. ${decision}`
+            ),
+            "",
+            "ПОРУЧЕНИЯ",
+            ...result.tasks.map(
+                (task, index) =>
+                    `${index + 1}. ${task.description}\n` +
+                    `Отдел: ${task.department || "Не указан"}\n` +
+                    `Срок: ${task.deadline || "Не указан"}\n`
+            ),
+            "",
+            "Черновик протокола сохранён."
+        ].join("\n");
+
+        showStatus("analysisResult", text);
+
+        await loadMeetings();
+
+    } catch (error) {
+        showStatus(
+            "analysisResult",
+            error.message,
+            true
+        );
+    } finally {
+        button.disabled = false;
+        button.textContent = "Анализировать";
+        $("logoutButton").disabled = false;
     }
 }
 </script>

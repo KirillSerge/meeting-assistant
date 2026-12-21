@@ -63,6 +63,7 @@ func (h *AuthHandler) CreateMeeting(
 	}
 
 	tx, err := h.db.Begin(r.Context())
+
 	if err != nil {
 		respond(w, 500, map[string]string{
 			"message": "Database error",
@@ -75,16 +76,16 @@ func (h *AuthHandler) CreateMeeting(
 	var meetingID int64
 
 	err = tx.QueryRow(r.Context(), `
-        INSERT INTO meetings (
-            created_by,
-            title,
-            meeting_date,
-            source_text,
-            status
-        )
-        VALUES ($1, $2, $3, $4, 'draft')
-        RETURNING id
-    `,
+		INSERT INTO meetings (
+			created_by,
+			title,
+			meeting_date,
+			source_text,
+			status
+		)
+		VALUES ($1, $2, $3, $4, 'draft')
+		RETURNING id
+	`,
 		session.UserID,
 		req.Title,
 		req.MeetingDate,
@@ -99,11 +100,11 @@ func (h *AuthHandler) CreateMeeting(
 	}
 
 	_, err = tx.Exec(r.Context(), `
-        INSERT INTO meeting_participants (
-            meeting_id, user_id
-        )
-        VALUES ($1, $2)
-    `, meetingID, session.UserID)
+		INSERT INTO meeting_participants (
+			meeting_id, user_id
+		)
+		VALUES ($1, $2)
+	`, meetingID, session.UserID)
 
 	if err != nil || tx.Commit(r.Context()) != nil {
 		respond(w, 500, map[string]string{
@@ -118,4 +119,78 @@ func (h *AuthHandler) CreateMeeting(
 		"title":   req.Title,
 		"status":  "draft",
 	})
+}
+
+func (h *AuthHandler) GetMeetings(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	cookie, err := r.Cookie("session_id")
+
+	if err != nil {
+		respond(w, 401, map[string]string{
+			"message": "Unauthorized",
+		})
+		return
+	}
+
+	h.mu.Lock()
+	session, exists := h.sessions[cookie.Value]
+	h.mu.Unlock()
+
+	if !exists || time.Now().After(session.ExpiresAt) {
+		respond(w, 401, map[string]string{
+			"message": "Invalid session",
+		})
+		return
+	}
+
+	rows, err := h.db.Query(r.Context(), `
+		SELECT id, title, meeting_date, status
+		FROM meetings
+		WHERE created_by = $1
+		ORDER BY meeting_date DESC
+	`, session.UserID)
+
+	if err != nil {
+		respond(w, 500, map[string]string{
+			"message": "Database error",
+		})
+		return
+	}
+
+	defer rows.Close()
+
+	meetings := make([]map[string]any, 0)
+
+	for rows.Next() {
+		var id int64
+		var title, status string
+		var date time.Time
+
+		err := rows.Scan(&id, &title, &date, &status)
+
+		if err != nil {
+			respond(w, 500, map[string]string{
+				"message": "Read error",
+			})
+			return
+		}
+
+		meetings = append(meetings, map[string]any{
+			"id":           id,
+			"title":        title,
+			"meeting_date": date,
+			"status":       status,
+		})
+	}
+
+	if rows.Err() != nil {
+		respond(w, 500, map[string]string{
+			"message": "Database error",
+		})
+		return
+	}
+
+	respond(w, 200, meetings)
 }
