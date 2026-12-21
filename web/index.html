@@ -389,6 +389,25 @@ th {
                          class="status"
                          role="status"></div>
                 </div>
+                <div class="card">
+    <h2>Мои совещания</h2>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>Дата</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody id="meetingsTable"></tbody>
+        </table>
+    </div>
+
+    <div id="meetingsStatus" class="status"></div>
+</div>
             </section>
 
             <section id="employeePanel" hidden>
@@ -408,6 +427,8 @@ th {
         </main>
     </div>
 </div>
+
+
 
 <script>
 const $ = id => document.getElementById(id);
@@ -475,6 +496,9 @@ async function openApp(user) {
     if (user.role === "admin") {
         await loadUsers();
     }
+    if (user.role === "manager") {
+    await loadMeetings();
+}
 }
 
 $("loginForm").addEventListener("submit", async event => {
@@ -582,6 +606,8 @@ $("meetingForm").addEventListener("submit", async event => {
 
         $("meetingForm").reset();
 
+        await loadMeetings();
+
     } catch (error) {
         showStatus("meetingStatus", error.message, true);
     } finally {
@@ -592,6 +618,45 @@ $("meetingForm").addEventListener("submit", async event => {
 api("/api/auth/me")
     .then(openApp)
     .catch(showLogin);
+
+
+async function loadMeetings() {
+    try {
+        const meetings = await api("/api/meetings");
+        const table = $("meetingsTable");
+
+        table.replaceChildren();
+
+        const statuses = {
+            draft: "Черновик",
+            analyzed: "Обработано",
+            approved: "Утверждено"
+        };
+
+        showStatus(
+            "meetingsStatus",
+            meetings.length ? "" : "Совещаний пока нет"
+        );
+
+        meetings.forEach(meeting => {
+            const row = table.insertRow();
+
+            [
+                meeting.id,
+                meeting.title,
+                new Date(
+                    meeting.meeting_date
+                ).toLocaleString("ru-RU"),
+                statuses[meeting.status] || meeting.status
+            ].forEach(value => {
+                row.insertCell().textContent = value;
+            });
+        });
+
+    } catch (error) {
+        showStatus("meetingsStatus", error.message, true);
+    }
+}
 </script>
 
 </body>
