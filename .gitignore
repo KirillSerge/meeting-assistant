@@ -35,3 +35,5 @@ go.work.sum
 
 .env
 !.env.example
+
+/storage/

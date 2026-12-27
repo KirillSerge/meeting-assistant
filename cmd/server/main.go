@@ -81,6 +81,11 @@ func main() {
 		auth.RequireRole("manager", auth.ApproveProtocol),
 	)
 
+	mux.HandleFunc(
+		"GET /api/protocols/{id}/download",
+		auth.RequireRole("manager", auth.DownloadProtocol),
+	)
+
 	mux.HandleFunc("GET /api/health",
 		func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set(
