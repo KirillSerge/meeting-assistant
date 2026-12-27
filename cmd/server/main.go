@@ -62,8 +62,23 @@ func main() {
 	)
 
 	mux.HandleFunc(
+		"GET /api/meetings/{id}/protocol",
+		auth.RequireRole("manager", auth.GetProtocol),
+	)
+
+	mux.HandleFunc(
+		"PUT /api/protocols/{id}",
+		auth.RequireRole("manager", auth.UpdateProtocol),
+	)
+
+	mux.HandleFunc(
 		"POST /api/users",
 		auth.RequireRole("admin", auth.CreateUser),
+	)
+
+	mux.HandleFunc(
+		"POST /api/protocols/{id}/approve",
+		auth.RequireRole("manager", auth.ApproveProtocol),
 	)
 
 	mux.HandleFunc("GET /api/health",

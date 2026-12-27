@@ -221,6 +221,45 @@ th {
         padding: 15px;
     }
 }
+
+.approve-button {
+    background: #26835c;
+}
+
+.approve-button:hover {
+    background: #206d4d;
+}
+
+.task-card {
+    padding: 18px;
+    background: #f7f9fc;
+    box-shadow: none;
+}
+
+.task-card h4 {
+    margin: 0;
+}
+
+.task-card textarea {
+    min-height: 85px;
+}
+
+#protocolSummary, #protocolDecisions {
+    min-height: 110px;
+}
+
+input:read-only, textarea:read-only, select:disabled {
+    background: #f4f6fa;
+}
+
+main {
+    min-width: 0;
+}
+
+.layout > div {
+    min-width: 0;
+}
+
 </style>
 </head>
 
@@ -279,7 +318,7 @@ th {
                 <h1>Управление пользователями</h1>
 
                 <div class="card">
-                    <h2>Новый пользователь</h2>
+                    <h2>Новый руководитель</h2>
 
                     <form id="userForm">
                         <label for="fullName">ФИО</label>
@@ -308,20 +347,9 @@ th {
                                min="1" value="1"
                                required>
 
-                        <label for="role">Роль</label>
-
-                        <select id="role">
-                            <option value="employee">
-                                Сотрудник
-                            </option>
-                            <option value="manager">
-                                Руководитель
-                            </option>
-                        </select>
-
                         <button class="full-button"
                                 type="submit">
-                            Создать пользователя
+                            Создать руководителя
                         </button>
                     </form>
 
@@ -352,93 +380,79 @@ th {
             </section>
 
             <section id="managerPanel" hidden>
-                <div class="card">
-    <h2>Результат интеллектуального анализа</h2>
-
-    <div id="analysisResult"
-         class="status"></div>
-</div>
                 <h1>Управление совещаниями</h1>
 
                 <div class="card">
                     <h2>Новое совещание</h2>
-
                     <form id="meetingForm">
-                        <label for="meetingTitle">
-                            Название совещания
-                        </label>
-                        <input id="meetingTitle"
-                               maxlength="255" required>
+                        <label for="meetingTitle">Название совещания</label>
+                        <input id="meetingTitle" maxlength="255" required>
 
-                        <label for="meetingDate">
-                            Дата и время
-                        </label>
-                        <input id="meetingDate"
-                               type="datetime-local"
-                               required>
+                        <label for="meetingDate">Дата и время</label>
+                        <input id="meetingDate" type="datetime-local" required>
 
-                        <label for="sourceText">
-                            Текст совещания
-                        </label>
-                        <textarea id="sourceText"
-                                  maxlength="60000"
+                        <label for="sourceText">Текст совещания</label>
+                        <textarea id="sourceText" maxlength="6000"
                                   placeholder="Введите текст обсуждения..."
                                   required></textarea>
+                        <p class="muted">До 6000 символов для одного анализа.</p>
 
-                        <button class="full-button"
-                                type="submit">
-                            Создать совещание
+                        <button class="full-button" type="submit"
+                                data-manager-action>Создать совещание</button>
+                    </form>
+                    <div id="meetingStatus" class="status" role="status"></div>
+                </div>
+
+                <div class="card">
+                    <h2>Мои совещания</h2>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Название</th>
+                                    <th>Дата</th>
+                                    <th>Статус</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody id="meetingsTable"></tbody>
+                        </table>
+                    </div>
+                    <div id="meetingsStatus" class="status" role="status"></div>
+                </div>
+
+                <div class="card" id="analysisCard" hidden>
+                    <h2>Результат интеллектуального анализа</h2>
+                    <div id="analysisResult" class="status" role="status"></div>
+                </div>
+
+                <div class="card" id="protocolCard" hidden>
+                    <h2 id="protocolTitle">Протокол совещания</h2>
+
+                    <form id="protocolForm">
+                        <input type="hidden" id="protocolId">
+
+                        <label for="protocolSummary">Краткое содержание</label>
+                        <textarea id="protocolSummary" required></textarea>
+
+                        <label for="protocolDecisions">Принятые решения</label>
+                        <textarea id="protocolDecisions"></textarea>
+
+                        <h3>Сформированные поручения</h3>
+                        <div id="protocolTasks"></div>
+
+                        <button type="submit" id="saveProtocolButton"
+                                class="full-button" data-manager-action>
+                            Сохранить изменения
+                        </button>
+                        <button type="button" id="approveProtocolButton"
+                                class="full-button approve-button" data-manager-action>
+                            Утвердить протокол
                         </button>
                     </form>
 
-                    <div id="meetingStatus"
-                         class="status"
-                         role="status"></div>
-                </div>
-                <div class="card">
-    <h2>Мои совещания</h2>
-
-    <div class="card">
-    <h2>Мои совещания</h2>
-
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Название</th>
-                    <th>Дата</th>
-                    <th>Статус</th>
-                    <th>Действие</th>
-                </tr>
-            </thead>
-            <tbody id="meetingsTable"></tbody>
-        </table>
-    </div>
-
-    <div id="meetingsStatus" class="status"></div>
-</div>
-
-<div class="card">
-    <h2>Результат интеллектуального анализа</h2>
-    <div id="analysisResult" class="status"></div>
-</div>
-
-    <div id="meetingsStatus" class="status"></div>
-
-    <th>Действие</th>
-
-</div>
-            </section>
-
-            <section id="employeePanel" hidden>
-                <h1>Рабочая область сотрудника</h1>
-
-                <div class="card">
-                    <p class="muted">
-                        Разделы протоколов и поручений
-                        находятся в разработке.
-                    </p>
+                    <div id="protocolStatus" class="status" role="status"></div>
                 </div>
             </section>
 
@@ -452,102 +466,168 @@ th {
 
 
 <script>
-const $ = id => document.getElementById(id);
+"use strict";
 
+const $ = id => document.getElementById(id);
 const roles = {
     admin: "Администратор",
-    manager: "Руководитель",
-    employee: "Сотрудник"
+    manager: "Руководитель"
 };
+
+let managerBusy = false;
+let protocolEditable = false;
 
 function showStatus(id, message, error = false) {
     $(id).textContent = message;
     $(id).classList.toggle("error", error);
 }
 
+function showLogin() {
+    $("app").hidden = true;
+    $("loginPage").hidden = false;
+
+    $("userName").textContent = "";
+    $("userRole").textContent = "";
+    $("adminPanel").hidden = true;
+    $("managerPanel").hidden = true;
+    $("usersTable").replaceChildren();
+    $("meetingsTable").replaceChildren();
+    $("userForm").reset();
+    $("meetingForm").reset();
+    resetProtocol();
+    $("analysisCard").hidden = true;
+    ["appStatus", "userStatus", "meetingStatus",
+     "meetingsStatus", "analysisResult"].forEach(id => showStatus(id, ""));
+}
+
 async function api(url, method = "GET", data = null) {
-    const options = {
-        method,
-        credentials: "same-origin"
-    };
-
+    const options = { method, credentials: "same-origin" };
     if (data !== null) {
-        options.headers = {
-            "Content-Type": "application/json"
-        };
-
+        options.headers = { "Content-Type": "application/json" };
         options.body = JSON.stringify(data);
     }
 
     const response = await fetch(url, options);
-
-    const result = await response.json().catch(
-        () => ({message: "Сервер недоступен или метод не реализован"})
-    );
+    const result = await response.json().catch(() => null);
 
     if (!response.ok) {
-        throw new Error(result.message || "Ошибка сервера");
+        if (response.status === 401 &&
+            url !== "/api/auth/login" && url !== "/api/auth/me") {
+            showLogin();
+            showStatus("loginStatus", "Сессия завершена. Войдите снова.", true);
+        }
+        throw new Error(result?.message || "Ошибка сервера: " + response.status);
     }
-
+    if (result === null && response.status !== 204) {
+        throw new Error("Сервер вернул некорректный ответ");
+    }
     return result;
 }
 
-function showLogin() {
-    $("app").hidden = true;
-    $("loginPage").hidden = false;
+function resetProtocol() {
+    $("protocolCard").hidden = true;
+    $("protocolForm").reset();
+    $("protocolId").value = "";
+    $("protocolTitle").textContent = "Протокол совещания";
+    $("protocolTasks").replaceChildren();
+    delete $("protocolCard").dataset.meetingId;
+    protocolEditable = false;
+    showStatus("protocolStatus", "");
+}
+
+function syncManagerControls() {
+    $("managerPanel").querySelectorAll("[data-manager-action]").forEach(button => {
+        button.disabled = managerBusy;
+    });
+
+    $("logoutButton").disabled = managerBusy;
+
+    $("saveProtocolButton").hidden = !protocolEditable;
+    $("approveProtocolButton").hidden = !protocolEditable;
+
+    $("protocolForm").querySelectorAll("textarea, input:not([type=hidden])")
+        .forEach(input => {
+            input.readOnly = !protocolEditable || managerBusy;
+        });
+    $("protocolForm").querySelectorAll("select").forEach(select => {
+        select.disabled = !protocolEditable || managerBusy;
+    });
+}
+
+async function managerAction(work) {
+    if (managerBusy) return;
+    managerBusy = true;
+    syncManagerControls();
+
+    try {
+        await work();
+    } finally {
+        managerBusy = false;
+        syncManagerControls();
+    }
 }
 
 async function openApp(user) {
-    showStatus("analysisResult", "");
+    if (!user || !Object.hasOwn(roles, user.role)) {
+        showLogin();
+        throw new Error("Доступ разрешён только администратору и руководителям.");
+    }
+
+    resetProtocol();
+    $("analysisCard").hidden = true;
+    ["appStatus", "analysisResult", "meetingStatus",
+     "meetingsStatus", "userStatus"].forEach(id => showStatus(id, ""));
+
     $("loginPage").hidden = true;
     $("app").hidden = false;
-
     $("userName").textContent = user.full_name;
-    $("userRole").textContent = roles[user.role] || user.role;
+    $("userRole").textContent = roles[user.role];
 
     $("adminPanel").hidden = user.role !== "admin";
     $("managerPanel").hidden = user.role !== "manager";
-    $("employeePanel").hidden = user.role !== "employee";
-
-    $("navTitle").textContent = {
-        admin: "Пользователи",
-        manager: "Совещания",
-        employee: "Мои поручения"
-    }[user.role] || "Рабочая область";
+    $("navTitle").textContent = user.role === "admin"
+        ? "Пользователи" : "Совещания";
 
     if (user.role === "admin") {
         await loadUsers();
+    } else {
+        await managerAction(loadMeetings);
     }
-    if (user.role === "manager") {
-    await loadMeetings();
-}
 }
 
 $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
+    const button = event.currentTarget.querySelector("button");
+    button.disabled = true;
 
     try {
         const user = await api("/api/auth/login", "POST", {
-            email: $("email").value,
+            email: $("email").value.trim(),
             password: $("password").value
         });
 
         $("loginForm").reset();
         showStatus("loginStatus", "");
-
         await openApp(user);
-
     } catch (error) {
         showStatus("loginStatus", error.message, true);
+    } finally {
+        button.disabled = false;
     }
 });
 
 $("logoutButton").addEventListener("click", async () => {
+    if (managerBusy) return;
+    $("logoutButton").disabled = true;
     try {
         await api("/api/auth/logout", "POST");
         showLogin();
+        showStatus("loginStatus", "");
     } catch (error) {
+        if (!$("loginPage").hidden) return;
         showStatus("appStatus", error.message, true);
+    } finally {
+        $("logoutButton").disabled = false;
     }
 });
 
@@ -555,24 +635,18 @@ async function loadUsers() {
     try {
         const users = await api("/api/users");
         const table = $("usersTable");
-
         table.replaceChildren();
 
         users.forEach(user => {
             const row = table.insertRow();
-
             [
                 user.id,
                 user.full_name,
                 user.email,
                 roles[user.role] || user.role,
                 user.department_id
-            ].forEach(value => {
-                const cell = row.insertCell();
-                cell.textContent = value;
-            });
+            ].forEach(value => row.insertCell().textContent = value);
         });
-
     } catch (error) {
         showStatus("appStatus", error.message, true);
     }
@@ -580,73 +654,58 @@ async function loadUsers() {
 
 $("userForm").addEventListener("submit", async event => {
     event.preventDefault();
-
     const button = event.currentTarget.querySelector("button");
     button.disabled = true;
-
+    $("logoutButton").disabled = true;
     try {
+        const password = $("newPassword").value;
+        const bytes = new TextEncoder().encode(password).length;
+        if (bytes < 15 || bytes > 72) {
+            throw new Error("Пароль должен содержать от 15 до 72 байт.");
+        }
+
         await api("/api/users", "POST", {
-            full_name: $("fullName").value,
-            email: $("newEmail").value,
-            password: $("newPassword").value,
+            full_name: $("fullName").value.trim(),
+            email: $("newEmail").value.trim(),
+            password,
             department_id: Number($("department").value),
-            role: $("role").value
+            role: "manager"
         });
 
         $("userForm").reset();
-
-        showStatus("userStatus", "Пользователь успешно создан");
-
+        showStatus("userStatus", "Руководитель успешно создан");
         await loadUsers();
-
     } catch (error) {
         showStatus("userStatus", error.message, true);
     } finally {
         button.disabled = false;
+        $("logoutButton").disabled = false;
     }
 });
 
-$("meetingForm").addEventListener("submit", async event => {
+$("meetingForm").addEventListener("submit", event => {
     event.preventDefault();
+    managerAction(async () => {
+        try {
+            const meeting = await api("/api/meetings", "POST", {
+                title: $("meetingTitle").value.trim(),
+                meeting_date: new Date($("meetingDate").value).toISOString(),
+                source_text: $("sourceText").value.trim()
+            });
 
-    const button = event.currentTarget.querySelector("button");
-    button.disabled = true;
-
-    try {
-        const meeting = await api("/api/meetings", "POST", {
-            title: $("meetingTitle").value,
-            meeting_date: new Date(
-                $("meetingDate").value
-            ).toISOString(),
-            source_text: $("sourceText").value
-        });
-
-        showStatus(
-            "meetingStatus",
-            "Совещание успешно создано. ID: " + meeting.id
-        );
-
-        $("meetingForm").reset();
-
-        await loadMeetings();
-
-    } catch (error) {
-        showStatus("meetingStatus", error.message, true);
-    } finally {
-        button.disabled = false;
-    }
+            $("meetingForm").reset();
+            showStatus("meetingStatus", "Совещание успешно создано. ID: " + meeting.id);
+            await loadMeetings();
+        } catch (error) {
+            showStatus("meetingStatus", error.message, true);
+        }
+    });
 });
-
-api("/api/auth/me")
-    .then(openApp)
-    .catch(showLogin);
-
 
 async function loadMeetings() {
     try {
         const meetings = await api("/api/meetings");
         const table = $("meetingsTable");
-
         table.replaceChildren();
 
         const statuses = {
@@ -655,102 +714,224 @@ async function loadMeetings() {
             approved: "Утверждено"
         };
 
-        showStatus(
-            "meetingsStatus",
-            meetings.length ? "" : "Совещаний пока нет"
-        );
+        showStatus("meetingsStatus", meetings.length ? "" : "Совещаний пока нет");
 
         meetings.forEach(meeting => {
             const row = table.insertRow();
-
             [
                 meeting.id,
                 meeting.title,
-                new Date(
-                    meeting.meeting_date
-                ).toLocaleString("ru-RU"),
+                new Date(meeting.meeting_date).toLocaleString("ru-RU"),
                 statuses[meeting.status] || meeting.status
-            ].forEach(value => {
-                row.insertCell().textContent = value;
-            });
+            ].forEach(value => row.insertCell().textContent = value);
+
             const actionCell = row.insertCell();
-
-        if (meeting.status === "draft") {
-              const button = document.createElement("button");
-
-            button.textContent = "Анализировать";
-
-              button.onclick = () => analyzeMeeting(
-            meeting.id, button
-              );
-
-    actionCell.appendChild(button);
-} else {
-    actionCell.textContent = "Обработано";
-}
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.managerAction = "";
+            button.disabled = managerBusy;
+            if (meeting.status === "draft") {
+                button.textContent = "Анализировать";
+                button.onclick = () => managerAction(() => analyzeMeeting(meeting.id, button));
+            } else if (meeting.status === "analyzed" || meeting.status === "approved") {
+                button.textContent = "Открыть протокол";
+                button.onclick = () => managerAction(() => openProtocol(meeting.id));
+            } else {
+                actionCell.textContent = "—";
+                return;
+            }
+            actionCell.appendChild(button);
         });
-
     } catch (error) {
         showStatus("meetingsStatus", error.message, true);
     }
 }
 
 async function analyzeMeeting(id, button) {
-    button.disabled = true;
     button.textContent = "Обработка...";
-
-    $("logoutButton").disabled = true;
-
-    showStatus(
-        "analysisResult",
-        "ИИ анализирует материалы совещания..."
-    );
+    resetProtocol();
+    $("analysisCard").hidden = false;
+    showStatus("analysisResult", "ИИ анализирует материалы совещания...");
+    $("analysisCard").scrollIntoView({ behavior: "smooth" });
 
     try {
-        const response = await api(
-            `/api/meetings/${id}/analyze`,
-            "POST"
-        );
-
+        const response = await api(`/api/meetings/${id}/analyze`, "POST");
         const result = response.analysis;
+        if (!result) throw new Error("Сервер не вернул результат анализа");
 
+        const decisions = result.decisions || [];
+        const tasks = result.tasks || [];
         const text = [
             "КРАТКОЕ СОДЕРЖАНИЕ",
             result.summary,
             "",
             "ПРИНЯТЫЕ РЕШЕНИЯ",
-            ...result.decisions.map(
-                (decision, index) =>
-                    `${index + 1}. ${decision}`
-            ),
+            ...(decisions.length ? decisions.map((decision, index) =>
+                `${index + 1}. ${decision}`) : ["Не указаны"]),
             "",
             "ПОРУЧЕНИЯ",
-            ...result.tasks.map(
-                (task, index) =>
-                    `${index + 1}. ${task.description}\n` +
-                    `Отдел: ${task.department || "Не указан"}\n` +
-                    `Срок: ${task.deadline || "Не указан"}\n`
-            ),
+            ...(tasks.length ? tasks.map((task, index) =>
+                `${index + 1}. ${task.description}\n` +
+                `Отдел: ${task.department || "Не указан"}\n` +
+                `Срок: ${task.deadline || "Не указан"}\n`) : ["Не выявлены"]),
             "",
             "Черновик протокола сохранён."
         ].join("\n");
 
         showStatus("analysisResult", text);
-
         await loadMeetings();
-
     } catch (error) {
-        showStatus(
-            "analysisResult",
-            error.message,
-            true
-        );
+        showStatus("analysisResult", error.message, true);
     } finally {
-        button.disabled = false;
         button.textContent = "Анализировать";
-        $("logoutButton").disabled = false;
     }
 }
+
+function addLabel(card, labelText, element, id) {
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = labelText;
+    element.id = id;
+    card.append(label, element);
+}
+
+async function openProtocol(meetingId) {
+    resetProtocol();
+    $("analysisCard").hidden = true;
+    $("protocolCard").hidden = false;
+    showStatus("protocolStatus", "Загрузка протокола...");
+
+    try {
+        const protocol = await api(`/api/meetings/${meetingId}/protocol`);
+        if (!Array.isArray(protocol.tasks) || !Array.isArray(protocol.departments)) {
+            throw new Error("Сервер не вернул поручения или список подразделений.");
+        }
+
+        $("protocolCard").dataset.meetingId = meetingId;
+        $("protocolTitle").textContent = protocol.title;
+        $("protocolId").value = protocol.id;
+        $("protocolSummary").value = protocol.summary || "";
+        $("protocolDecisions").value = protocol.decisions || "";
+        protocolEditable = protocol.status === "draft";
+
+        const container = $("protocolTasks");
+        protocol.tasks.forEach((task, index) => {
+            const card = document.createElement("div");
+            card.className = "card task-card";
+            card.dataset.taskId = task.id;
+
+            const title = document.createElement("h4");
+            title.textContent = `Поручение №${index + 1}`;
+            card.append(title);
+
+            const description = document.createElement("textarea");
+            description.className = "task-description";
+            description.value = task.description || "";
+            description.required = true;
+            addLabel(card, "Описание поручения", description, `task-desc-${task.id}`);
+
+            const department = document.createElement("select");
+            department.className = "task-department";
+            department.add(new Option("Выбрать подразделение", "0"));
+            protocol.departments.forEach(dept => {
+                department.add(new Option(dept.name, String(dept.id)));
+            });
+            const currentDepartment = String(task.department_id || 0);
+            department.value = currentDepartment;
+            if (!department.value) department.value = "0";
+            addLabel(card, "Подразделение", department, `task-dept-${task.id}`);
+
+            const deadline = document.createElement("input");
+            deadline.type = "date";
+            deadline.className = "task-deadline";
+            deadline.value = String(task.deadline || "").slice(0, 10);
+            addLabel(card, "Срок исполнения", deadline, `task-date-${task.id}`);
+
+            container.appendChild(card);
+        });
+        if (!protocol.tasks.length) {
+            container.textContent = "Поручения не выявлены";
+        }
+
+        showStatus("protocolStatus", protocolEditable ? "" : "Протокол утверждён");
+    } catch (error) {
+        showStatus("protocolStatus", error.message, true);
+        showStatus("meetingsStatus", error.message, true);
+    } finally {
+        syncManagerControls();
+        if (!$("protocolCard").hidden) {
+            $("protocolCard").scrollIntoView({ behavior: "smooth" });
+        }
+    }
+}
+
+async function saveProtocol(approve = false) {
+    if (!protocolEditable) return;
+    const id = $("protocolId").value;
+    const meetingId = $("protocolCard").dataset.meetingId;
+    if (!id || !meetingId) return;
+
+    const tasks = Array.from($("protocolTasks").querySelectorAll("[data-task-id]"))
+        .map(card => ({
+            id: Number(card.dataset.taskId),
+            description: card.querySelector(".task-description").value.trim(),
+            department_id: Number(card.querySelector(".task-department").value),
+            deadline: card.querySelector(".task-deadline").value
+        }));
+
+    if (!$("protocolSummary").value.trim() || tasks.some(task => !task.description)) {
+        showStatus("protocolStatus", "Заполните краткое содержание и описания поручений.", true);
+        return;
+    }
+    if (approve && tasks.some(task => task.department_id <= 0)) {
+        showStatus("protocolStatus", "Для каждого поручения выберите подразделение.", true);
+        return;
+    }
+    if (approve && !confirm("Утвердить протокол? Редактирование будет недоступно.")) return;
+
+    await managerAction(async () => {
+        try {
+            await api(
+                approve ? `/api/protocols/${id}/approve` : `/api/protocols/${id}`,
+                approve ? "POST" : "PUT",
+                {
+                    summary: $("protocolSummary").value.trim(),
+                    decisions: $("protocolDecisions").value.trim(),
+                    tasks
+                }
+            );
+
+            await loadMeetings();
+            if ($("app").hidden) return;
+            await openProtocol(meetingId);
+            if ($("protocolId").value) {
+                showStatus("protocolStatus", approve
+                    ? "Протокол успешно утверждён" : "Изменения сохранены");
+            }
+        } catch (error) {
+            showStatus("protocolStatus", error.message, true);
+        }
+    });
+}
+
+$("protocolForm").addEventListener("submit", event => {
+    event.preventDefault();
+    saveProtocol(false);
+});
+
+$("approveProtocolButton").addEventListener("click", () => {
+    saveProtocol(true);
+});
+
+syncManagerControls();
+api("/api/auth/me")
+    .then(openApp)
+    .catch(error => {
+        showLogin();
+        if (error.message.includes("Доступ разрешён")) {
+            showStatus("loginStatus", error.message, true);
+        }
+    });
 </script>
 
 </body>
