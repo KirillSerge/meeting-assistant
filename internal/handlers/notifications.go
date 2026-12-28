@@ -150,11 +150,11 @@ func (h *AuthHandler) processNotification(cfg notificationConfig) (bool, error) 
 	}
 
 	_, err = tx.Exec(ctx, `
-		UPDATE notifications
-		SET status = $1,
-		    sent_at = CASE WHEN $1 = 'sent' THEN NOW() ELSE NULL END
-		WHERE id = $2
-	`, status, n.ID)
+    UPDATE notifications
+    SET status = $1,
+        sent_at = CASE WHEN $3::boolean THEN NOW() ELSE NULL END
+    WHERE id = $2
+`, status, n.ID, status == "sent")
 	if err != nil {
 		return false, err
 	}
