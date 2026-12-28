@@ -33,7 +33,7 @@ type docxProtocol struct {
 
 var protocolFileMu sync.Mutex
 
-// DownloadProtocol returns the approved protocol of the current manager.
+// DownloadProtocol returns an approved protocol accessible to the current manager.
 func (h *AuthHandler) DownloadProtocol(w http.ResponseWriter, r *http.Request) {
 	userID, ok := h.protocolUserID(r)
 	if !ok {
@@ -60,7 +60,19 @@ func (h *AuthHandler) DownloadProtocol(w http.ResponseWriter, r *http.Request) {
 		FROM protocols p
 		JOIN meetings m ON m.id = p.meeting_id
 		LEFT JOIN users u ON u.id = p.approved_by
-		WHERE p.id = $1 AND m.created_by = $2
+		WHERE p.id = $1 AND (m.created_by = $2 OR (
+		    p.status = 'approved' AND m.status = 'approved'
+		    AND EXISTS (
+		        SELECT 1
+		        FROM notifications n
+		        JOIN tasks nt ON nt.id = n.task_id
+		        JOIN users nu ON nu.id = n.recipient_id
+		        WHERE nt.meeting_id = m.id
+		          AND n.recipient_id = $2
+		          AND nu.is_active AND nu.role = 'manager'
+		          AND nu.department_id = nt.department_id
+		    )
+		))
 		  AND p.status = 'approved'
 		  AND m.status = 'approved'
 	`, id, userID).Scan(

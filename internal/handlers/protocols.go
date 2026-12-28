@@ -53,7 +53,19 @@ func (h *AuthHandler) GetProtocol(w http.ResponseWriter, r *http.Request) {
 		       p.status
 		FROM protocols p
 		JOIN meetings m ON m.id = p.meeting_id
-		WHERE m.id = $1 AND m.created_by = $2
+		WHERE m.id = $1 AND (m.created_by = $2 OR (
+		    p.status = 'approved' AND m.status = 'approved'
+		    AND EXISTS (
+		        SELECT 1
+		        FROM notifications n
+		        JOIN tasks nt ON nt.id = n.task_id
+		        JOIN users nu ON nu.id = n.recipient_id
+		        WHERE nt.meeting_id = m.id
+		          AND n.recipient_id = $2
+		          AND nu.is_active AND nu.role = 'manager'
+		          AND nu.department_id = nt.department_id
+		    )
+		))
 	`, meetingID, userID).Scan(
 		&protocolID, &title, &summary, &decisions, &status,
 	)
@@ -349,6 +361,31 @@ func (h *AuthHandler) saveProtocol(w http.ResponseWriter, r *http.Request, appro
 	}
 
 	if approve {
+
+		var missingRecipient bool
+		err = tx.QueryRow(r.Context(), `
+			SELECT EXISTS (
+			    SELECT 1 FROM tasks t
+			    WHERE t.meeting_id = $1 AND t.status = 'draft'
+			      AND NOT EXISTS (
+			          SELECT 1 FROM users u
+			          WHERE u.department_id = t.department_id
+			            AND u.role = 'manager' AND u.is_active
+			      )
+			)
+		`, meetingID).Scan(&missingRecipient)
+		if err != nil {
+			log.Printf("saveProtocol: recipient check failed: %v", err)
+			respond(w, 500, map[string]string{"message": "Database error"})
+			return
+		}
+		if missingRecipient {
+			respond(w, 400, map[string]string{
+				"message": "В одном из подразделений нет активного руководителя. Создайте учётную запись руководителя и повторите утверждение.",
+			})
+			return
+		}
+
 		_, err = tx.Exec(r.Context(), `
 			UPDATE protocols
 			SET status = 'approved',
@@ -371,6 +408,22 @@ func (h *AuthHandler) saveProtocol(w http.ResponseWriter, r *http.Request, appro
 				SET status = 'pending'
 				WHERE meeting_id = $1
 				  AND status = 'draft'
+			`, meetingID)
+		}
+
+		if err == nil {
+
+			_, err = tx.Exec(r.Context(), `
+				INSERT INTO notifications (task_id, recipient_id, status)
+				SELECT t.id, u.id, 'pending'
+				FROM tasks t
+				JOIN users u ON u.department_id = t.department_id
+				WHERE t.meeting_id = $1 AND t.status = 'pending'
+				  AND u.role = 'manager' AND u.is_active
+				  AND NOT EXISTS (
+				      SELECT 1 FROM notifications n
+				      WHERE n.task_id = t.id AND n.recipient_id = u.id
+				  )
 			`, meetingID)
 		}
 

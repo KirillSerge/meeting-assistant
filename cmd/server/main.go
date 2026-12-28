@@ -36,6 +36,8 @@ func main() {
 
 	auth := handlers.NewAuthHandler(db)
 
+	auth.StartNotificationWorker()
+
 	mux.HandleFunc("POST /api/auth/login", auth.Login)
 	mux.HandleFunc("GET /api/auth/me", auth.Me)
 

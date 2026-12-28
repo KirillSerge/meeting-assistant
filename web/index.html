@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -599,6 +598,10 @@ async function openApp(user) {
         await loadUsers();
     } else {
         await managerAction(loadMeetings);
+        const meetingLink = new URLSearchParams(location.search).get("meeting");
+        if (meetingLink && /^\d+$/.test(meetingLink) && !$("app").hidden) {
+            await managerAction(() => openProtocol(meetingLink));
+        }
     }
 }
 
@@ -914,7 +917,7 @@ async function saveProtocol(approve = false) {
             await openProtocol(meetingId);
             if ($("protocolId").value) {
                 showStatus("protocolStatus", approve
-                    ? "Протокол успешно утверждён" : "Изменения сохранены");
+                    ? "Протокол утверждён. Уведомления поставлены в очередь." : "Изменения сохранены");
             }
         } catch (error) {
             showStatus("protocolStatus", error.message, true);
