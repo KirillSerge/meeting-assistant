@@ -117,6 +117,14 @@ func main() {
 			})
 		})
 
+	// Swagger UI uses the same origin as the REST API.
+	mux.HandleFunc("GET /openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, "openapi.yaml")
+	})
+	mux.Handle("GET /swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir("web/swagger"))))
+
 	server := &http.Server{
 		Addr:              "127.0.0.1:8080",
 		Handler:           mux,

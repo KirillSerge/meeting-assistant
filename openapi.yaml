@@ -1,42 +1,61 @@
 openapi: 3.1.1
 info:
   title: Meeting Assistant API
-  version: 0.1.0
-  description: Проектная спецификация корпоративного веб-сервиса ООО «ПэкРесурс». Серверные операции пока
-    не реализованы.
+  version: 1.0.0
+  description: REST API веб-сервиса ООО «ПэкРесурс». Локальная демонстрационная версия. Аутентификация использует
+    cookie session_id.
 servers:
-- url: http://localhost:8080
-  description: Планируемый локальный сервер
+- url: /
+  description: Текущий адрес сервиса (Go или Nginx)
 tags:
+- name: Состояние сервиса
 - name: Аутентификация
+- name: Администрирование
 - name: Совещания
 - name: Протоколы
-- name: Поручения
-- name: Уведомления
-- name: Подразделения
-- name: Администрирование
 security:
 - sessionCookie: []
 paths:
+  /api/health:
+    get:
+      tags:
+      - Состояние сервиса
+      summary: Проверка состояния сервиса
+      description: Проверяет доступность PostgreSQL. Не требует входа.
+      responses:
+        '200':
+          description: Подключение установлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: База данных недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+      security: []
   /api/auth/login:
     post:
       tags:
       - Аутентификация
       summary: Вход в систему
-      description: Проверка учётных данных. При успехе сервер устанавливает cookie session.
+      description: Проверяет учётные данные и при успехе устанавливает HttpOnly cookie session_id. При работе в
+        Swagger UI выполните этот метод или войдите на главной странице того же адреса.
       responses:
         '200':
-          description: Операция выполнена
+          description: Вход выполнен
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/LoginResponse'
         '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+          $ref: '#/components/responses/HTTP400'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '#/components/responses/HTTP401'
+        '500':
+          $ref: '#/components/responses/HTTP500'
       requestBody:
         required: true
         content:
@@ -44,524 +63,328 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginRequest'
       security: []
-  /api/meetings:
+  /api/auth/me:
     get:
       tags:
-      - Совещания
-      summary: Список доступных совещаний
-      description: Возвращает только доступные пользователю записи.
+      - Аутентификация
+      summary: Текущий пользователь
+      description: Возвращает данные текущей пользовательской сессии.
       responses:
         '200':
-          description: Операция выполнена
+          description: Сессия действительна
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Meeting'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: '#/components/schemas/CurrentUser'
         '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/HTTP401'
+        '500':
+          $ref: '#/components/responses/HTTP500'
+  /api/auth/logout:
     post:
       tags:
-      - Совещания
-      summary: Создать совещание
-      description: Только руководитель отдела.
-      responses:
-        '201':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Meeting'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MeetingInput'
-  /api/meetings/{id}/text:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    put:
-      tags:
-      - Совещания
-      summary: Загрузить исходный текст
-      description: Только уполномоченный руководитель; изменение утверждённого совещания запрещено.
+      - Аутентификация
+      summary: Выход из системы
+      description: Завершает текущую сессию.
       responses:
         '200':
           description: Операция выполнена
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Meeting'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: '#/components/schemas/Message'
         '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SourceText'
-  /api/meetings/{id}/analyze:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    post:
-      tags:
-      - Совещания
-      summary: Запустить ИИ-анализ
-      description: Только уполномоченный руководитель. Формирует черновик протокола и предлагаемые поручения;
-        рассылка не выполняется.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Protocol'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+          $ref: '#/components/responses/HTTP401'
         '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '502':
-          $ref: '#/components/responses/UpstreamError'
-  /api/protocols/{id}:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    get:
-      tags:
-      - Протоколы
-      summary: Просмотреть протокол
-      description: Доступ проверяется для конкретного протокола.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Protocol'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    put:
-      tags:
-      - Протоколы
-      summary: Редактировать черновик
-      description: Только уполномоченный руководитель; утверждённый протокол не редактируется.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Protocol'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProtocolInput'
-  /api/protocols/{id}/approve:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    post:
-      tags:
-      - Протоколы
-      summary: Утвердить протокол
-      description: Только уполномоченный руководитель. Проверяет поручения и формирует итоговый DOCX.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Protocol'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-  /api/protocols/{id}/download:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    get:
-      tags:
-      - Протоколы
-      summary: Скачать DOCX
-      description: Только пользователи с правом просмотра утверждённого протокола.
-      responses:
-        '200':
-          description: Документ DOCX
-          content:
-            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
-              schema:
-                type: string
-                format: binary
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-  /api/tasks:
-    get:
-      tags:
-      - Поручения
-      summary: Список доступных поручений
-      description: Сотрудник видит свои поручения, руководитель — доступные ему поручения.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Task'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-  /api/tasks/{id}/status:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    put:
-      tags:
-      - Поручения
-      summary: Изменить статус
-      description: Исполнитель или уполномоченный руководитель; только допустимый переход статуса.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Task'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TaskStatus'
-  /api/tasks/{id}/assignment:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    put:
-      tags:
-      - Поручения
-      summary: Назначить подразделение и исполнителя
-      description: Только уполномоченный руководитель. Исполнитель должен относиться к выбранному отделу.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Task'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TaskAssignment'
-  /api/protocols/{id}/notify:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    post:
-      tags:
-      - Уведомления
-      summary: Отправить поручения руководителям
-      description: Только после утверждения протокола и подтверждения рассылки. Успешно отправленные письма
-        повторно не отправляются.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Notification'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '502':
-          $ref: '#/components/responses/UpstreamError'
-  /api/departments:
-    get:
-      tags:
-      - Подразделения
-      summary: Список подразделений
-      description: Для авторизованных пользователей, которым нужен справочник.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Department'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-    post:
-      tags:
-      - Администрирование
-      summary: Добавить подразделение
-      description: Только администратор.
-      responses:
-        '201':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Department'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DepartmentInput'
-  /api/departments/{id}:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    put:
-      tags:
-      - Администрирование
-      summary: Изменить подразделение
-      description: Только администратор.
-      responses:
-        '200':
-          description: Операция выполнена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Department'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DepartmentInput'
+          $ref: '#/components/responses/HTTP500'
   /api/users:
     get:
       tags:
       - Администрирование
       summary: Список пользователей
-      description: Только администратор; пароли и хеши не возвращаются.
+      description: Требуется роль администратора.
       responses:
         '200':
-          description: Операция выполнена
+          description: Список пользователей
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '#/components/responses/HTTP401'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/HTTP403'
+        '500':
+          $ref: '#/components/responses/HTTP500'
     post:
       tags:
       - Администрирование
-      summary: Создать учётную запись
-      description: Только администратор.
+      summary: Создание руководителя
+      description: Требуется роль администратора. В текущем интерфейсе создаются руководители подразделений.
       responses:
         '201':
-          description: Операция выполнена
+          description: Пользователь создан
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  message:
+                    type: string
+                  full_name:
+                    type: string
+                  email:
+                    type: string
+                  role:
+                    type: string
+                    description: 'Штатные роли приложения: admin и manager.'
+        '200':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  message:
+                    type: string
         '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+          $ref: '#/components/responses/HTTP400'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '#/components/responses/HTTP401'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/HTTP403'
         '409':
-          $ref: '#/components/responses/Conflict'
+          $ref: '#/components/responses/HTTP409'
+        '500':
+          $ref: '#/components/responses/HTTP500'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/UserInput'
-  /api/users/{id}:
-    parameters:
-    - $ref: '#/components/parameters/Id'
-    put:
+  /api/meetings:
+    get:
       tags:
-      - Администрирование
-      summary: Изменить учётную запись
-      description: Только администратор; изменение роли и состояния учётной записи.
+      - Совещания
+      summary: Список моих совещаний
+      description: Возвращает совещания, созданные текущим руководителем.
       responses:
         '200':
-          description: Операция выполнена
+          description: Список совещаний
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                type: array
+                items:
+                  $ref: '#/components/schemas/Meeting'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          $ref: '#/components/responses/HTTP401'
         '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
+          $ref: '#/components/responses/HTTP403'
+        '500':
+          $ref: '#/components/responses/HTTP500'
+    post:
+      tags:
+      - Совещания
+      summary: Создание совещания
+      description: Руководитель передаёт название, дату и исходный текст совещания.
+      responses:
+        '201':
+          description: Совещание создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedRecord'
+        '200':
+          description: Совещание создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedRecord'
+        '400':
+          $ref: '#/components/responses/HTTP400'
+        '401':
+          $ref: '#/components/responses/HTTP401'
+        '403':
+          $ref: '#/components/responses/HTTP403'
+        '500':
+          $ref: '#/components/responses/HTTP500'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserUpdate'
+              $ref: '#/components/schemas/MeetingInput'
+  /api/meetings/{id}/analyze:
+    post:
+      tags:
+      - Совещания
+      summary: Интеллектуальный анализ материалов
+      description: Руководитель запускает обработку созданного им совещания в состоянии draft. Результат Qwen2.5
+        сохраняется как черновик протокола и предлагаемые поручения; рассылка не выполняется.
+      responses:
+        '200':
+          description: Результат анализа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+        '400':
+          $ref: '#/components/responses/HTTP400'
+        '401':
+          $ref: '#/components/responses/HTTP401'
+        '403':
+          $ref: '#/components/responses/HTTP403'
+        '404':
+          $ref: '#/components/responses/HTTP404'
+        '409':
+          $ref: '#/components/responses/HTTP409'
+        '500':
+          $ref: '#/components/responses/HTTP500'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+  /api/meetings/{id}/protocol:
+    get:
+      tags:
+      - Протоколы
+      summary: Получение протокола совещания
+      description: Параметр id — идентификатор совещания, а не самого протокола. Доступно автору; утверждённый протокол
+        также доступен руководителю, которому адресовано уведомление о поручении в его текущем подразделении.
+      responses:
+        '200':
+          description: Протокол с поручениями и справочником подразделений
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protocol'
+        '400':
+          $ref: '#/components/responses/HTTP400'
+        '401':
+          $ref: '#/components/responses/HTTP401'
+        '403':
+          $ref: '#/components/responses/HTTP403'
+        '404':
+          $ref: '#/components/responses/HTTP404'
+        '500':
+          $ref: '#/components/responses/HTTP500'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+  /api/protocols/{id}:
+    put:
+      tags:
+      - Протоколы
+      summary: Редактирование черновика
+      description: Параметр id — идентификатор протокола. Автор сохраняет краткое содержание, решения и данные всех
+        имеющихся поручений; добавление и удаление поручений не предусмотрены.
+      responses:
+        '200':
+          description: Протокол обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/HTTP400'
+        '401':
+          $ref: '#/components/responses/HTTP401'
+        '403':
+          $ref: '#/components/responses/HTTP403'
+        '409':
+          $ref: '#/components/responses/HTTP409'
+        '500':
+          $ref: '#/components/responses/HTTP500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProtocolInput'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+  /api/protocols/{id}/approve:
+    post:
+      tags:
+      - Протоколы
+      summary: Утверждение протокола
+      description: Автор сохраняет итоговые данные, утверждает протокол и ставит уведомления в очередь. Каждое поручение
+        должно быть назначено подразделению с активным руководителем. Успешный ответ подтверждает утверждение и
+        постановку в очередь, но не факт отправки письма.
+      responses:
+        '200':
+          description: Протокол утверждён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/HTTP400'
+        '401':
+          $ref: '#/components/responses/HTTP401'
+        '403':
+          $ref: '#/components/responses/HTTP403'
+        '409':
+          $ref: '#/components/responses/HTTP409'
+        '500':
+          $ref: '#/components/responses/HTTP500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProtocolInput'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+  /api/protocols/{id}/download:
+    get:
+      tags:
+      - Протоколы
+      summary: Скачивание утверждённого протокола DOCX
+      description: Доступно автору и руководителям, которым адресованы уведомления по поручениям их подразделений.
+        При первом скачивании формируется и сохраняется документ.
+      responses:
+        '200':
+          description: Документ Microsoft Word
+          headers:
+            Content-Disposition:
+              description: Имя файла вложения
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/HTTP400'
+        '401':
+          $ref: '#/components/responses/HTTP401'
+        '403':
+          $ref: '#/components/responses/HTTP403'
+        '404':
+          $ref: '#/components/responses/HTTP404'
+        '500':
+          $ref: '#/components/responses/HTTP500'
+      parameters:
+      - $ref: '#/components/parameters/Id'
 components:
   securitySchemes:
     sessionCookie:
       type: apiKey
       in: cookie
-      name: session
-      description: Планируемая сессионная cookie; права проверяются сервером.
+      name: session_id
+      description: Cookie устанавливается сервером после входа. Для тестирования сначала войдите в веб-интерфейс
+        на том же адресе; браузер передаст cookie автоматически.
   parameters:
     Id:
       name: id
@@ -571,7 +394,58 @@ components:
         type: integer
         format: int64
         minimum: 1
+  responses:
+    HTTP400:
+      description: Некорректные данные
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    HTTP401:
+      description: Не выполнен вход или сессия истекла
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    HTTP403:
+      description: Недостаточно прав
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    HTTP404:
+      description: Запись недоступна или не найдена
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    HTTP409:
+      description: Операция недоступна в текущем состоянии
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    HTTP500:
+      description: Ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+      - message
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+      - message
     LoginRequest:
       type: object
       properties:
@@ -584,6 +458,47 @@ components:
       required:
       - email
       - password
+    LoginResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        full_name:
+          type: string
+        role:
+          type: string
+          description: 'Штатные роли приложения: admin и manager.'
+        message:
+          type: string
+      required:
+      - id
+      - full_name
+      - role
+    CurrentUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          description: 'Штатные роли приложения: admin и manager.'
+        department_id:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - id
+      - full_name
+      - role
     User:
       type: object
       properties:
@@ -602,30 +517,63 @@ components:
           minimum: 1
         role:
           type: string
-          enum:
-          - employee
-          - manager
-          - admin
+          description: 'Штатные роли приложения: admin и manager.'
         is_active:
           type: boolean
+      required:
+      - id
+      - full_name
+      - email
+      - department_id
+      - role
+    UserInput:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          description: От 15 до 72 байт.
+        department_id:
+          type: integer
+          format: int64
+          minimum: 1
+        role:
+          type: string
+          enum:
+          - manager
+          description: Создание руководителя через текущий интерфейс.
+      required:
+      - full_name
+      - email
+      - password
+      - department_id
+      - role
     MeetingInput:
       type: object
       properties:
         title:
           type: string
+          minLength: 1
           maxLength: 255
         meeting_date:
           type: string
           format: date-time
-        participant_ids:
-          type: array
-          items:
-            type: integer
-            format: int64
-            minimum: 1
+        source_text:
+          type: string
+          minLength: 1
+          maxLength: 60000
+          description: Для ИИ-анализа рекомендуется не более 6000 символов; это ограничение текущего интерфейса.
       required:
       - title
       - meeting_date
+      - source_text
     Meeting:
       type: object
       properties:
@@ -638,38 +586,66 @@ components:
         meeting_date:
           type: string
           format: date-time
-        created_by:
-          type: integer
-          format: int64
-          minimum: 1
         status:
           type: string
           enum:
           - draft
           - analyzed
           - approved
-    SourceText:
+      required:
+      - id
+      - title
+      - meeting_date
+      - status
+    CreatedRecord:
       type: object
       properties:
-        source_text:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        message:
           type: string
-          minLength: 1
+        status:
+          type: string
       required:
-      - source_text
-    ProtocolInput:
+      - id
+    AnalysisTask:
+      type: object
+      properties:
+        description:
+          type: string
+        department:
+          type: string
+        deadline:
+          type: string
+      required:
+      - description
+      - department
+      - deadline
+    Analysis:
       type: object
       properties:
         summary:
           type: string
         decisions:
-          type: string
+          type: array
+          items:
+            type: string
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisTask'
       required:
       - summary
       - decisions
-    Protocol:
+      - tasks
+    AnalysisResponse:
       type: object
       properties:
-        id:
+        analysis:
+          $ref: '#/components/schemas/Analysis'
+        protocol_id:
           type: integer
           format: int64
           minimum: 1
@@ -677,83 +653,10 @@ components:
           type: integer
           format: int64
           minimum: 1
-        summary:
+        message:
           type: string
-        decisions:
-          type: string
-        status:
-          type: string
-          enum:
-          - draft
-          - approved
-        approved_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-    Task:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-          minimum: 1
-        meeting_id:
-          type: integer
-          format: int64
-          minimum: 1
-        department_id:
-          type: integer
-          format: int64
-          minimum: 1
-        assigned_to:
-          type:
-          - integer
-          - 'null'
-          format: int64
-        description:
-          type: string
-        deadline:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        status:
-          type: string
-          enum:
-          - pending
-          - in_progress
-          - completed
-    TaskStatus:
-      type: object
-      properties:
-        status:
-          type: string
-          enum:
-          - pending
-          - in_progress
-          - completed
       required:
-      - status
-    TaskAssignment:
-      type: object
-      properties:
-        department_id:
-          type: integer
-          format: int64
-          minimum: 1
-        assigned_to:
-          type:
-          - integer
-          - 'null'
-          format: int64
-        deadline:
-          type:
-          - string
-          - 'null'
-          format: date-time
-      required:
-      - department_id
+      - analysis
     Department:
       type: object
       properties:
@@ -763,136 +666,132 @@ components:
           minimum: 1
         name:
           type: string
-    DepartmentInput:
-      type: object
-      properties:
-        name:
-          type: string
-          maxLength: 150
       required:
+      - id
       - name
-    UserInput:
-      type: object
-      properties:
-        full_name:
-          type: string
-        email:
-          type: string
-          format: email
-        password:
-          type: string
-          format: password
-        department_id:
-          type: integer
-          format: int64
-          minimum: 1
-        role:
-          type: string
-          enum:
-          - employee
-          - manager
-          - admin
-      required:
-      - full_name
-      - email
-      - password
-      - department_id
-      - role
-    UserUpdate:
-      type: object
-      properties:
-        full_name:
-          type: string
-        department_id:
-          type: integer
-          format: int64
-          minimum: 1
-        role:
-          type: string
-          enum:
-          - employee
-          - manager
-          - admin
-        is_active:
-          type: boolean
-      required:
-      - full_name
-      - department_id
-      - role
-      - is_active
-    Notification:
+    ProtocolTask:
       type: object
       properties:
         id:
           type: integer
           format: int64
           minimum: 1
-        task_id:
+        description:
+          type: string
+        department_id:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 0 означает, что подразделение ещё не назначено.
+        department:
+          type: string
+        deadline:
+          type: string
+          description: Дата в формате YYYY-MM-DD либо пустая строка, если срок не задан.
+          examples:
+          - '2027-01-15'
+          - ''
+      required:
+      - id
+      - description
+      - department_id
+      - department
+      - deadline
+    ProtocolTaskInput:
+      type: object
+      properties:
+        id:
           type: integer
           format: int64
           minimum: 1
-        recipient_id:
+        description:
+          type: string
+          minLength: 1
+        department_id:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 'Для утверждения необходимо назначить подразделение: значение больше 0.'
+        deadline:
+          type: string
+          description: Дата в формате YYYY-MM-DD либо пустая строка, если срок не задан.
+          examples:
+          - '2027-01-15'
+          - ''
+      required:
+      - id
+      - description
+      - department_id
+      - deadline
+    ProtocolInput:
+      type: object
+      properties:
+        summary:
+          type: string
+          minLength: 1
+        decisions:
+          type: string
+        tasks:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ProtocolTaskInput'
+      required:
+      - summary
+      - decisions
+      - tasks
+    Protocol:
+      type: object
+      properties:
+        id:
           type: integer
           format: int64
           minimum: 1
+        title:
+          type: string
+        summary:
+          type: string
+        decisions:
+          type: string
         status:
           type: string
           enum:
-          - pending
-          - sent
-          - failed
-        sent_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-    Error:
+          - draft
+          - approved
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProtocolTask'
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Department'
+      required:
+      - id
+      - title
+      - summary
+      - decisions
+      - status
+      - tasks
+      - departments
+    Health:
       type: object
       properties:
-        message:
+        service:
           type: string
+          examples:
+          - Meeting Assistant
+        status:
+          type: string
+          enum:
+          - ok
+          - error
+        database:
+          type: string
+          enum:
+          - connected
+          - unavailable
       required:
-      - message
-  responses:
-    BadRequest:
-      description: Некорректные данные
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-    Unauthorized:
-      description: Не выполнен вход
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-    Forbidden:
-      description: Недостаточно прав
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-    NotFound:
-      description: Ресурс не найден
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-    Conflict:
-      description: Операция недопустима в текущем состоянии
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-    ServerError:
-      description: Ошибка сервера
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-    UpstreamError:
-      description: Ошибка внешнего сервиса
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
+      - service
+      - status
+      - database
